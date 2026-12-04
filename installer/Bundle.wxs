@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:bal="http://schemas.microsoft.com/wix/BalExtension" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+    <Bundle Name="JAF" Version="$(var.AppVersion)" Manufacturer="JAF contributors" UpgradeCode="B4A1F5DD-67F5-4FA9-BCE8-4479F68DF1CA" Compressed="yes">
+        <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.RtfLicense">
+            <bal:WixStandardBootstrapperApplication LicenseFile="$(var.LicenseRtf)" ShowVersion="yes" SuppressOptionsUI="yes"/>
+        </BootstrapperApplicationRef>
+        <Variable Name="WinFspVersion" Type="version" Value="0.0.0.0"/>
+        <Variable Name="NetFxRelease" Type="numeric" Value="0"/>
+        <util:RegistrySearch Id="FindWinFspRoot" Root="HKLM" Key="SOFTWARE\WinFsp" Value="InstallDir" Variable="WinFspRoot" Result="value" Win64="no"/>
+        <util:FileSearch Id="FindWinFspVersion" Path="[WinFspRoot]bin\winfsp-x64.dll" Variable="WinFspVersion" Result="version" After="FindWinFspRoot"/>
+        <util:RegistrySearch Id="FindNetFx48" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Value="Release" Variable="NetFxRelease" Result="value" Win64="yes"/>
+        <bal:Condition Message="Windows x64 with .NET Framework 4.8 is required.">VersionNT64 AND NetFxRelease &gt;= 528040</bal:Condition>
+        <bal:Condition Message="An unvalidated WinFsp major version is installed. This setup will not replace or downgrade it.">WinFspVersion &lt; v3.0.0.0</bal:Condition>
+        <Chain>
+            <MsiPackage Id="WinFspRuntime" SourceFile="$(var.RuntimeMsi)" DisplayName="WinFsp shared filesystem runtime" Permanent="yes" Vital="yes" Visible="yes" InstallCondition="WinFspVersion &lt; v2.1.25156.0"/>
+            <MsiPackage Id="JAFApplication" SourceFile="$(var.AppMsi)" DisplayName="JAF" Vital="yes" Visible="no"/>
+        </Chain>
+    </Bundle>
+</Wix>
