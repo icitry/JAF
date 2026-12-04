@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+    <Product Id="*" Name="JAF" Language="1033" Version="$(var.AppVersion)" Manufacturer="JAF contributors" UpgradeCode="B36FBDE7-888E-4CB9-B866-FA0D4ABBA540">
+        <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" InstallPrivileges="elevated" Platform="x64" Description="JAF interactive file"/>
+        <MajorUpgrade DowngradeErrorMessage="A newer version of JAF is installed." Schedule="afterInstallInitialize"/>
+        <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+        <Property Id="ARPCOMMENTS" Value="A running WinFsp filesystem serves different valid bytes at one Desktop-mounted pathname. Shared WinFsp is retained on uninstall."/>
+        <Property Id="NETFXRELEASE">
+            <RegistrySearch Id="NetFx48" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" Win64="yes"/>
+        </Property>
+        <Property Id="WINFSPROOT">
+            <RegistrySearch Id="InstalledWinFsp" Root="HKLM" Key="SOFTWARE\WinFsp" Name="InstallDir" Type="raw" Win64="no"/>
+        </Property>
+        <Condition Message="JAF requires Windows x64 and .NET Framework 4.8. Use the setup bundle on a supported Windows 10/11 system.">Installed OR (VersionNT64 AND NETFXRELEASE &gt;= "#528040")</Condition>
+        <Condition Message="Run JAFSetup.exe to install the required official WinFsp runtime first.">Installed OR WINFSPROOT</Condition>
+        <Directory Id="TARGETDIR" Name="SourceDir">
+            <Directory Id="ProgramFiles64Folder">
+                <Directory Id="INSTALLFOLDER" Name="JAF">
+                    <Component Id="Launcher" Guid="E45CF085-3422-434D-B9FE-F0C6E8BF2632" Win64="yes">
+                        <File Id="LauncherExe" Source="$(var.StageDir)\JAF.exe" KeyPath="yes">
+                            <Shortcut Id="StartShortcut" Directory="AppMenuFolder" Name="JAF" Advertise="yes" WorkingDirectory="INSTALLFOLDER" Description="Open the Desktop file in different applications"/>
+                        </File>
+                        <RemoveFolder Id="RemoveAppMenu" Directory="AppMenuFolder" On="uninstall"/>
+                    </Component>
+                    <Component Id="StoryHost" Guid="DE4FB6DB-7471-48E1-B0BC-81005659DC47" Win64="yes">
+                        <File Id="StoryHostExe" Source="$(var.StageDir)\JafFs.exe" KeyPath="yes"/>
+                    </Component>
+                    <Component Id="DesktopLinkService" Guid="5A3CADBD-582B-4A3F-93A9-DC8E4111212C" Win64="yes">
+                        <File Id="BrokerExe" Source="$(var.StageDir)\JafLink.exe" KeyPath="yes"/>
+                        <ServiceInstall Id="InstallLinkBroker" Name="JAFDesktopLink" DisplayName="JAF — Desktop Link" Description="Creates only this application's per-user file link in a writable local folder so Developer Mode is not required. The filesystem runs separately as the signed-in user." Type="ownProcess" Start="auto" ErrorControl="normal" Account="LocalSystem" Vital="yes"/>
+                        <ServiceControl Id="ControlLinkBroker" Name="JAFDesktopLink" Start="install" Stop="both" Remove="uninstall" Wait="yes"/>
+                        <RemoveRegistryKey Id="RemoveLinkLedger" Root="HKLM" Key="SOFTWARE\JAF\DesktopLinksV1" Action="removeOnUninstall"/>
+                        <RemoveRegistryKey Id="RemoveBrokerEventSource" Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\JAFDesktopLink" Action="removeOnUninstall"/>
+                    </Component>
+                    <Component Id="InstallOwner" Guid="C8606041-28CE-4C8A-B3EF-0B7742825694" Win64="yes">
+                        <File Id="InstallOwnerFile" Name=".jaf-install-v1" Source="$(var.StageDir)\.jaf-install-v1" KeyPath="yes"/>
+                    </Component>
+                    <Component Id="Documentation" Guid="13FAE2A9-C0BB-49CA-9DB6-F57E882E5934" Win64="yes">
+                        <File Id="AppLicense" Source="$(var.StageDir)\LICENSE.txt" KeyPath="yes"/>
+                        <File Id="ThirdPartyNotices" Source="$(var.StageDir)\THIRD_PARTY_NOTICES.md"/>
+                        <File Id="Overview" Source="$(var.StageDir)\README.md"/>
+                        <File Id="InstallGuide" Source="$(var.StageDir)\INSTALL.md"/>
+                        <File Id="SourceArchive" Source="$(var.StageDir)\sources.zip"/>
+                    </Component>
+                    <Directory Id="StoryAssetsFolder" Name="assets">
+                        <Component Id="StoryAssets" Guid="C3554EF9-C3FF-40EC-9BE8-8D99600F9DFE" Win64="yes">
+                            <File Id="StoryWave0" Source="$(var.StageDir)\assets\story-0.wav" KeyPath="yes"/>
+                            <File Id="StoryWave1" Source="$(var.StageDir)\assets\story-1.wav"/>
+                            <File Id="StoryWave2" Source="$(var.StageDir)\assets\story-2.wav"/>
+                            <File Id="StoryWave3" Source="$(var.StageDir)\assets\story-3.wav"/>
+                            <File Id="StorySilence" Source="$(var.StageDir)\assets\silence.wav"/>
+                            <File Id="StoryVideo0" Source="$(var.StageDir)\assets\story-0.mp4"/>
+                            <File Id="StoryVideo1" Source="$(var.StageDir)\assets\story-1.mp4"/>
+                            <File Id="StoryVideo2" Source="$(var.StageDir)\assets\story-2.mp4"/>
+                            <File Id="StoryVideo3" Source="$(var.StageDir)\assets\story-3.mp4"/>
+                        </Component>
+                    </Directory>
+                    <Directory Id="LicensesFolder" Name="licenses">
+                        <Component Id="DependencyNotices" Guid="8C80674C-2BFF-477F-A524-F7EDA371F208" Win64="yes">
+                            <File Id="WinFspLicense" Source="$(var.StageDir)\licenses\WinFsp-License.txt" KeyPath="yes"/>
+                            <File Id="WixLicense" Source="$(var.StageDir)\licenses\WiX-License.txt"/>
+                        </Component>
+                    </Directory>
+                </Directory>
+            </Directory>
+            <Directory Id="ProgramMenuFolder">
+                <Directory Id="AppMenuFolder" Name="JAF"/>
+            </Directory>
+        </Directory>
+        <Feature Id="MainFeature" Title="JAF" Level="1">
+            <ComponentRef Id="Launcher"/>
+            <ComponentRef Id="StoryHost"/>
+            <ComponentRef Id="DesktopLinkService"/>
+            <ComponentRef Id="StoryAssets"/>
+            <ComponentRef Id="InstallOwner"/>
+            <ComponentRef Id="Documentation"/>
+            <ComponentRef Id="DependencyNotices"/>
+        </Feature>
+        <Binary Id="LauncherHelper" SourceFile="$(var.StageDir)\JAF.exe"/>
+        <CustomAction Id="ValidateInstallLocation" BinaryKey="LauncherHelper" ExeCommand="--validate-install-root &quot;[INSTALLFOLDER].&quot;" Execute="immediate" Return="check"/>
+        <CustomAction Id="PrepareApplicationRemoval" BinaryKey="LauncherHelper" ExeCommand="--prepare-uninstall &quot;[INSTALLFOLDER].&quot; --upgrade-code &quot;[UPGRADINGPRODUCTCODE]&quot;" Execute="immediate" Return="check"/>
+        <CustomAction Id="ValidateInstalledRuntime" BinaryKey="LauncherHelper" ExeCommand="--check-runtime" Execute="immediate" Return="check"/>
+        <InstallExecuteSequence>
+            <Custom Action="ValidateInstallLocation" Before="InstallInitialize">NOT (REMOVE~="ALL")</Custom>
+            <Custom Action="ValidateInstalledRuntime" After="ValidateInstallLocation">NOT (REMOVE~="ALL")</Custom>
+            <Custom Action="PrepareApplicationRemoval" Before="InstallValidate">Installed AND (REMOVE~="ALL")</Custom>
+        </InstallExecuteSequence>
+        <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)"/>
+        <UIRef Id="WixUI_Minimal"/>
+    </Product>
+</Wix>
